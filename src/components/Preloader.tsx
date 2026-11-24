@@ -7,12 +7,16 @@ interface PreloaderProps {
 
 export const Preloader: React.FC<PreloaderProps> = ({ onComplete, totalFrames = 144 }) => {
   const [phase, setPhase] = useState<'counter' | 'hello' | 'pixel' | 'done'>('counter');
-  const [progress, setProgress] = useState<number>(0);
   const [pixelStep, setPixelStep] = useState<number>(0);
+  const progressTextRef = useRef<HTMLSpanElement | null>(null);
 
-  // 1. Non-linear S-curve counter with deliberate pause at 99% (as measured in PDF: 0->6->37->84->98->pause 99->100)
   useEffect(() => {
-    // Preload frames in background
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setPhase('done');
+      onComplete();
+      return;
+    }
+
     for (let i = 0; i < Math.min(totalFrames, 36); i++) {
       const img = new Image();
       const pad = String(i).padStart(3, '0');
@@ -20,69 +24,76 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete, totalFrames = 
     }
 
     const startTime = performance.now();
-    const duration = 2800; // Snappy, elegant timing (respects user attention while matching curve)
+    const duration = 2600;
+    let lastValue = -1;
+    let animId = 0;
+    let phaseTimer = 0;
 
     const updateCounter = (now: number) => {
       const elapsed = (now - startTime) / duration;
+      let val = 0;
 
       if (elapsed < 0.2) {
-        // Slow start 0% -> 6%
-        setProgress(Math.floor((elapsed / 0.2) * 6));
+        val = Math.floor((elapsed / 0.2) * 6);
       } else if (elapsed < 0.5) {
-        // Fast middle 6% -> 65%
-        const t = (elapsed - 0.2) / 0.3;
-        setProgress(Math.floor(6 + t * 59));
+        val = Math.floor(6 + ((elapsed - 0.2) / 0.3) * 59);
       } else if (elapsed < 0.8) {
-        // High progress 65% -> 98%
-        const t = (elapsed - 0.5) / 0.3;
-        setProgress(Math.floor(65 + t * 33));
+        val = Math.floor(65 + ((elapsed - 0.5) / 0.3) * 33);
       } else if (elapsed < 0.95) {
-        // Deliberate hold at 99% (Scene 1 specification)
-        setProgress(99);
-      } else if (elapsed < 1.0) {
-        // 100% completion
-        setProgress(100);
+        val = 99;
       } else {
-        setProgress(100);
-        // Transition to Scene 2: Hello script
-        setTimeout(() => setPhase('hello'), 300);
+        val = 100;
+      }
+
+      if (val !== lastValue && progressTextRef.current) {
+        lastValue = val;
+        progressTextRef.current.textContent = `${val}%`;
+      }
+
+      if (elapsed >= 1.0) {
+        phaseTimer = window.setTimeout(() => setPhase('hello'), 260);
         return;
       }
 
-      requestAnimationFrame(updateCounter);
+      animId = requestAnimationFrame(updateCounter);
     };
 
-    const animId = requestAnimationFrame(updateCounter);
-    return () => cancelAnimationFrame(animId);
-  }, [totalFrames]);
+    animId = requestAnimationFrame(updateCounter);
+    return () => {
+      cancelAnimationFrame(animId);
+      if (phaseTimer) window.clearTimeout(phaseTimer);
+    };
+  }, [totalFrames, onComplete]);
 
-  // 2. Scene 2 (Hello) -> Scene 3 (Stepped Pixel Reveal)
   useEffect(() => {
     if (phase === 'hello') {
-      const timer = setTimeout(() => {
+      const timer = window.setTimeout(() => {
         setPhase('pixel');
-      }, 1600); // 1.6s hello script reveal
-      return () => clearTimeout(timer);
+      }, 1450);
+      return () => window.clearTimeout(timer);
     }
   }, [phase]);
 
-  // 3. Scene 3: Stepped Pixel Disc Reveal (7 discrete steps as specified in PDF)
   useEffect(() => {
     if (phase === 'pixel') {
       let step = 0;
-      const interval = setInterval(() => {
+      let doneTimer = 0;
+      const interval = window.setInterval(() => {
         step++;
         setPixelStep(step);
         if (step >= 7) {
-          clearInterval(interval);
-          setTimeout(() => {
+          window.clearInterval(interval);
+          doneTimer = window.setTimeout(() => {
             setPhase('done');
             onComplete();
-          }, 150);
+          }, 140);
         }
-      }, 95); // 7 steps * 95ms ≈ 0.65s stepped reveal
+      }, 90);
 
-      return () => clearInterval(interval);
+      return () => {
+        window.clearInterval(interval);
+        if (doneTimer) window.clearTimeout(doneTimer);
+      };
     }
   }, [phase, onComplete]);
 
@@ -90,23 +101,20 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete, totalFrames = 
 
   return (
     <div className="fixed inset-0 z-50 overflow-hidden bg-[#0A0A0A] text-[#DFD2AC] select-none flex items-center justify-center">
-      {/* SCENE 1: Non-linear Counter + Orbiting Arc */}
       {phase === 'counter' && (
         <div className="relative flex flex-col items-center">
-          {/* Top-center percentage counter in heavy condensed gold-light type */}
           <div className="h-24 overflow-hidden flex items-center justify-center">
-            <span className="font-display text-6xl sm:text-7xl font-bold tracking-wider text-[#DFD2AC]">
-              {progress}%
+            <span
+              ref={progressTextRef}
+              className="font-display text-6xl sm:text-7xl font-bold tracking-wider text-[#DFD2AC] tabular-nums"
+            >
+              0%
             </span>
           </div>
 
-          {/* Thick bevelled gold-light arc orbiting inside thin hairline ring */}
           <div className="relative w-36 h-36 mt-4 flex items-center justify-center">
-            {/* Thin hairline ring */}
             <div className="absolute inset-0 rounded-full border border-white/10" />
-
-            {/* Orbiting thick gold-light arc */}
-            <svg className="w-full h-full animate-spin-slow" viewBox="0 0 100 100">
+            <svg className="w-full h-full animate-spin-nonlinear" viewBox="0 0 100 100">
               <circle
                 cx="50"
                 cy="50"
@@ -119,25 +127,17 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete, totalFrames = 
               />
             </svg>
           </div>
-
-          {/* Minimal status hint */}
-          <div className="mt-8 flex items-center gap-2 text-[10px] font-mono tracking-widest text-[#9A9A9A] uppercase">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#C9B17C] animate-pulse" />
-            <span>PORTFOLIO • 2026</span>
-          </div>
         </div>
       )}
 
-      {/* SCENE 2: Monoline Gold Script "hello" write-on */}
       {phase === 'hello' && (
-        <div className="relative flex flex-col items-center justify-center transition-transform duration-500">
+        <div className="relative flex flex-col items-center justify-center">
           <svg
             className="w-72 sm:w-80 h-32 text-[#DFD2AC]"
             viewBox="0 0 280 120"
             fill="none"
             xmlns="http://www.w3.org/2000/svg"
           >
-            {/* Continuous handwriting path with animated strokeDashoffset */}
             <path
               d="M35,80 Q50,20 65,75 Q75,105 90,50 Q95,85 110,50 Q120,85 135,55 Q140,35 155,75 Q170,75 185,50 Q195,75 215,75 Q230,75 245,55"
               stroke="#DFD2AC"
@@ -171,21 +171,19 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete, totalFrames = 
         </div>
       )}
 
-      {/* SCENE 3: Stepped Pixel Disc Reveal (7 discrete steps) */}
+      {/* GPU-composited reveal using transform scaleX + circular scale + opacity */}
       {phase === 'pixel' && (
         <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-          {/* Center 1px cream hairline */}
           <div
-            className="h-[1px] bg-[#F1E8E0] transition-all duration-100"
-            style={{ width: `${Math.min(100, pixelStep * 16)}%` }}
+            className="w-full h-[1px] bg-[#F1E8E0] transition-transform duration-100 ease-[cubic-bezier(0.16,1,0.3,1)] origin-center"
+            style={{ transform: `scaleX(${Math.min(1, pixelStep * 0.16)})` }}
           />
 
-          {/* Stepped pixel block grid covering the screen */}
           <div
-            className="absolute inset-0 bg-[#F1E8E0] transition-opacity duration-150"
+            className="w-[150vmax] h-[150vmax] rounded-full bg-[#F1E8E0] transition-[transform,opacity] duration-150 ease-[cubic-bezier(0.16,1,0.3,1)] absolute"
             style={{
-              opacity: pixelStep >= 6 ? 1 : pixelStep * 0.16,
-              clipPath: `circle(${pixelStep * 18}% at 50% 50%)`,
+              opacity: pixelStep >= 6 ? 1 : pixelStep * 0.15,
+              transform: `scale(${Math.min(1.05, pixelStep * 0.16)})`,
             }}
           />
         </div>
