@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 
+import { SmoothScrollProvider } from './context/SmoothScrollContext';
+import { AmbientFieldBackground } from './components/AmbientFieldBackground';
 import { CustomCursor } from './components/CustomCursor';
 import { Preloader } from './components/Preloader';
 import { Navbar } from './components/Navbar';
@@ -16,80 +18,99 @@ import { ContactSection } from './sections/ContactSection';
 import { Footer } from './sections/Footer';
 
 gsap.registerPlugin(ScrollTrigger);
+ScrollTrigger.config({ ignoreMobileResize: true });
 
 export const App: React.FC = () => {
-  const [preloaderDone, setPreloaderDone] = useState<boolean>(false);
+  const [preloaderDone, setPreloaderDone] = useState<boolean>(() =>
+    typeof window !== 'undefined'
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
+  const lenisRef = useRef<Lenis | null>(null);
 
   // Initialize Lenis smooth scroll and synchronize with GSAP ScrollTrigger
   useEffect(() => {
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let lenis: Lenis | null = null;
+    let updateLenis: ((time: number) => void) | null = null;
 
-    if (prefersReducedMotion) return;
+    const setup = () => {
+      if (mediaQuery.matches) {
+        if (lenis) {
+          lenis.destroy();
+          lenis = null;
+          lenisRef.current = null;
+        }
+        if (updateLenis) {
+          gsap.ticker.remove(updateLenis);
+          updateLenis = null;
+        }
+        return;
+      }
 
-    const lenis = new Lenis({
-      duration: 1.2,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
-      orientation: 'vertical',
-      gestureOrientation: 'vertical',
-      smoothWheel: true,
-      wheelMultiplier: 1.0,
-      touchMultiplier: 1.5,
-    });
+      if (lenis) return;
 
-    lenis.on('scroll', ScrollTrigger.update);
+      lenis = new Lenis({
+        duration: 1.15,
+        easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        orientation: 'vertical',
+        gestureOrientation: 'vertical',
+        smoothWheel: true,
+        wheelMultiplier: 1.0,
+        touchMultiplier: 1.5,
+      });
 
-    const updateLenis = (time: number) => {
-      lenis.raf(time * 1000);
+      lenisRef.current = lenis;
+      lenis.on('scroll', ScrollTrigger.update);
+
+      updateLenis = (time: number) => {
+        lenis?.raf(time * 1000);
+      };
+
+      gsap.ticker.add(updateLenis);
+      gsap.ticker.lagSmoothing(0);
     };
 
-    gsap.ticker.add(updateLenis);
-    gsap.ticker.lagSmoothing(0);
+    setup();
+    mediaQuery.addEventListener?.('change', setup);
 
     return () => {
-      lenis.destroy();
-      gsap.ticker.remove(updateLenis);
+      mediaQuery.removeEventListener?.('change', setup);
+      if (lenis) lenis.destroy();
+      lenisRef.current = null;
+      if (updateLenis) gsap.ticker.remove(updateLenis);
     };
   }, []);
 
+  const handlePreloaderComplete = () => {
+    setPreloaderDone(true);
+    requestAnimationFrame(() => ScrollTrigger.refresh());
+  };
+
   return (
-    <div className="relative min-h-screen bg-[#0A0A0A] text-[#F1E8E0] selection:bg-[#C9B17C]/30 selection:text-[#F1E8E0]">
-      {/* Global Trailing Blob Cursor with Difference Blending (PDF Global System 1) */}
-      <CustomCursor />
+    <SmoothScrollProvider lenisRef={lenisRef}>
+      <div className="relative min-h-screen bg-[#0A0A0A] text-[#F1E8E0] selection:bg-[#C9B17C]/30 selection:text-[#F1E8E0]">
+        <AmbientFieldBackground />
+        <CustomCursor />
 
-      {/* Preloader: Scene 1 Counter -> Scene 2 Hello -> Scene 3 Stepped Pixel Disc */}
-      {!preloaderDone && (
-        <Preloader onComplete={() => setPreloaderDone(true)} totalFrames={144} />
-      )}
+        {!preloaderDone && (
+          <Preloader onComplete={handlePreloaderComplete} totalFrames={144} />
+        )}
 
-      {/* Navigation Bar with Script Wordmark & Menu Curtain (Scenes 4 & 5) */}
-      <Navbar />
+        <Navbar />
 
-      {/* Main Page Flow (Scenes 4 -> 6 -> 7 -> 8 -> 9 -> 11) */}
-      <main className="relative w-full">
-        {/* Scene 4: Protected 3D Avatar Video Hero with 144 WebP frames & gaze scrubbing */}
-        <HeroSection />
+        <main className="relative z-10 w-full">
+          <HeroSection />
+          <AboutSection />
+          <PinnedWorkSection />
+          <ProjectStackSection />
+          <ResearchSection />
+          <ContactSection />
+        </main>
 
-        {/* Scene 6: Inset Sheet About Section with Elastic String & Word Brighten */}
-        <AboutSection />
-
-        {/* Scenes 7 & 8: Horizontal Pinned Track: Expertise & Work Title with Dripping WORK */}
-        <PinnedWorkSection />
-
-        {/* Scene 9: Sticky Project Card Stack with Bright-to-Dim Settle */}
-        <ProjectStackSection />
-
-        {/* Peer-Reviewed Research & Hackathon Accolades */}
-        <ResearchSection />
-
-        {/* Scene 11: Contact Section with Ghost Word, Glow & Form */}
-        <ContactSection />
-      </main>
-
-      {/* Minimal Footer */}
-      <Footer />
-    </div>
+        <Footer />
+      </div>
+    </SmoothScrollProvider>
   );
 };
 
