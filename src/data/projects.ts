@@ -4,80 +4,92 @@ export interface ProjectItem {
   eyebrow: string;
   title: string;
   description: string;
+  highlights: string[];
   tags: string[];
   metrics: { label: string; value: string }[];
-  liveUrl?: string;
   repoUrl?: string;
   badgeText: string;
 }
 
 export const projectsData: ProjectItem[] = [
   {
-    id: "retinal-oct-diffusion",
+    id: "robofleet-digital-twin",
     number: "01",
-    eyebrow: "RESEARCH · MEDICAL VISION",
-    title: "Retinal OCT Diffusion Synthesis",
+    eyebrow: "ROBOTICS · DIGITAL TWIN",
+    title: "RoboFleet: Robotic Dark-Store OS",
     description:
-      "Time-conditioned DDPM and DDIM pipeline synthesizing high-resolution retinal optical coherence tomography scans across 4 pathologies, establishing SSIM 0.88 and FID 14.2.",
-    tags: ["DDPM / DDIM", "PyTorch", "Medical Vision", "U-Net", "CUDA"],
-    metrics: [
-      { label: "FID SCORE", value: "14.20" },
-      { label: "SSIM", value: "0.88" },
-      { label: "RESOLUTION", value: "512 x 512" },
+      "Real-time 2D/3D digital twin and command centre for quick-commerce dark stores simulating live fleet movement and peak-hour surges across 1,500+ SKUs.",
+    highlights: [
+      "Gridlock-free multi-robot dispatching across 4 routing strategies",
+      "Independent safety layer blocking unsafe robot trajectories",
+      "Self-healing chaos testing across 10 fault modes & 105 automated tests",
     ],
-    liveUrl: "https://github.com",
-    repoUrl: "https://github.com",
-    badgeText: "RETINAL OCT • DIFFUSION PIPELINE • VIEW RESEARCH •",
+    tags: ["Python", "FastAPI", "React", "Three.js"],
+    metrics: [
+      { label: "SKUs", value: "1,500+" },
+      { label: "FAULT MODES", value: "10 Chaos" },
+      { label: "TEST SUITE", value: "105 Passing" },
+    ],
+    badgeText: "ROBOFLEET • DIGITAL TWIN •",
+  },
+  {
+    id: "schooltwin-agent-sim",
+    number: "02",
+    eyebrow: "AGENT-BASED SIMULATION · LLMS",
+    title: "SchoolTwin: AI School Digital Twin",
+    description:
+      "Deterministic digital twin of a Delhi secondary school modeling 1,309 persistent student and staff agents across 69 campus zones over a 151-day academic term.",
+    highlights: [
+      "90-day what-if scenario simulations execute in under 20 seconds",
+      "3-level agent state with bounded memory & 4-tier AI Principal (Ollama + rule fallback)",
+      "Causal event propagation, checkpoint branching & double-entry ledger diffs",
+    ],
+    tags: ["Python", "Agent-Based Sim", "LLMs", "Ollama"],
+    metrics: [
+      { label: "AGENTS", value: "1,309" },
+      { label: "ZONES", value: "69 Zones" },
+      { label: "90-DAY RUN", value: "< 20 sec" },
+    ],
+    badgeText: "SCHOOLTWIN • AGENT SIMULATION •",
   },
   {
     id: "quorum-multimodal",
-    number: "02",
-    eyebrow: "HACKATHON · QUALCOMM 3RD",
-    title: "Quorum Multimodal Orchestrator",
+    number: "03",
+    eyebrow: "QUALCOMM 3RD PLACE · EDGE AI",
+    title: "Quorum: Multimodal AI Orchestrator",
     description:
-      "Award-winning low-latency multimodal agent framework coordinating simultaneous audio, vision, and tool invocation with sub-250ms deterministic edge scheduling.",
-    tags: ["Qualcomm Hackathon", "Multimodal Agents", "FastMCP", "WebSockets", "Edge AI"],
+      "Parallel multimodal orchestration pipeline built for on-device inference on Snapdragon NPUs, generating candidate outputs simultaneously and selecting the strongest verified response.",
+    highlights: [
+      "Parallel candidate generation with Best-of-N scoring & selection",
+      "Verification stage filtering low-confidence outputs before final response",
+      "Awarded 3rd Place at the Qualcomm Delhi National Hackathon",
+    ],
+    tags: ["Edge AI", "Parallel Inference", "Snapdragon NPU", "Best-of-N"],
     metrics: [
       { label: "AWARD", value: "Qualcomm 3rd Place" },
-      { label: "LATENCY", value: "<250ms Edge" },
-      { label: "PROTOCOLS", value: "FastMCP / gRPC" },
+      { label: "SELECTION", value: "Best-of-N" },
+      { label: "TARGET", value: "Snapdragon NPU" },
     ],
-    liveUrl: "https://github.com",
-    repoUrl: "https://github.com",
-    badgeText: "QUALCOMM 3RD PLACE • QUORUM AGENTS • VIEW SYSTEM •",
+    badgeText: "QUORUM • SNAPDRAGON NPU •",
   },
   {
-    id: "prahari-adversarial",
-    number: "03",
-    eyebrow: "SECURITY · ADVERSARIAL DEFENSE",
-    title: "Prahari Adversarial Fraud Defense",
-    description:
-      "Real-time graph neural network and transaction defense platform countering emergent synthetic identity manipulation and automated multi-hop transaction laundering.",
-    tags: ["Adversarial AI", "Graph Neural Networks", "PyTorch Geometric", "FastAPI", "Docker"],
-    metrics: [
-      { label: "THROUGHPUT", value: "15k req/sec" },
-      { label: "PRECISION", value: "99.4%" },
-      { label: "INFRA", value: "Docker / Redis" },
-    ],
-    liveUrl: "https://github.com",
-    repoUrl: "https://github.com",
-    badgeText: "PRAHARI DEFENSE • ADVERSARIAL AI • VIEW ARCHITECTURE •",
-  },
-  {
-    id: "prometheus-research",
+    id: "retinal-oct-diffusion",
     number: "04",
-    eyebrow: "SYSTEMS · AUTONOMOUS AGENTS",
-    title: "Prometheus Autonomous Research Agent",
+    eyebrow: "RESEARCH PAPER · ICSTESD 2026",
+    title: "Retinal OCT Image Synthesis",
     description:
-      "Recursive literature and empirical research synthesis engine built with LangGraph, continuous reflection trees, citation grounding, and automated hypothesis verification.",
-    tags: ["LangGraph", "FastMCP", "Vector Memory", "Self-Correction", "Python"],
-    metrics: [
-      { label: "VERIFICATION", value: "Self-Correcting Loop" },
-      { label: "GROUNDING", value: "Full Citation Proof" },
-      { label: "TOPOLOGY", value: "Dynamic Task Trees" },
+      "Time-conditioned U-Net DDPM generating synthetic retinal OCT scans across 4 clinical classes (CNV, DME, Drusen, Normal) for comparative evaluation against GAN baselines.",
+    highlights: [
+      "Trained for 40,000 steps on 16,000 balanced Kermany OCT scans",
+      "100-step DDIM sampling with sinusoidal timestep & cosine noise schedule",
+      "Benchmarked against DCGAN, CycleGAN, and StyleGAN2 via FID, SSIM & PSNR",
     ],
-    liveUrl: "https://github.com",
-    repoUrl: "https://github.com",
-    badgeText: "PROMETHEUS • AUTONOMOUS RESEARCH • VIEW CODE •",
+    tags: ["Python", "PyTorch", "DDPM / DDIM", "U-Net"],
+    metrics: [
+      { label: "FID SCORE", value: "13.20" },
+      { label: "SSIM", value: "0.86" },
+      { label: "DATASET", value: "16k OCT" },
+    ],
+    badgeText: "ICSTESD 2026 • OCT SYNTHESIS •",
   },
 ];
