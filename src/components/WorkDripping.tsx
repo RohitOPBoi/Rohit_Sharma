@@ -20,15 +20,17 @@ export const WorkDripping: React.FC = () => {
     const canvas = canvasRef.current;
     const container = containerRef.current;
     if (!canvas || !container) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
     let width = (canvas.width = container.clientWidth);
     let height = (canvas.height = container.clientHeight);
+    let floorY = height * 0.92;
 
     const droplets: Droplet[] = [];
-    const maxDroplets = 24;
+    const maxDroplets = 20;
 
     const getLetterAnchors = () => {
       const centerY = height * 0.62;
@@ -45,9 +47,13 @@ export const WorkDripping: React.FC = () => {
     };
 
     let anchors = getLetterAnchors();
+    let isVisible = false;
+    let isTabVisible = !document.hidden;
+    let animId = 0;
+    let spawnTimer = 0;
 
     const spawnDroplet = () => {
-      if (droplets.length >= maxDroplets) return;
+      if (!isVisible || !isTabVisible || droplets.length >= maxDroplets) return;
       const anchor = anchors[Math.floor(Math.random() * anchors.length)];
       const jitterX = (Math.random() - 0.5) * 20;
 
@@ -64,24 +70,21 @@ export const WorkDripping: React.FC = () => {
       });
     };
 
-    const spawnTimer = setInterval(spawnDroplet, 260);
-
     const handleResize = () => {
-      if (!canvas || !container) return;
       width = canvas.width = container.clientWidth;
       height = canvas.height = container.clientHeight;
+      floorY = height * 0.92;
       anchors = getLetterAnchors();
     };
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', handleResize, { passive: true });
 
-    let animId: number;
     const gravity = 0.38;
-    const floorY = height * 0.92;
 
     const render = () => {
-      ctx.clearRect(0, 0, width, height);
+      animId = 0;
+      if (!isVisible || !isTabVisible) return;
 
-      // Gold token #C9B17C
+      ctx.clearRect(0, 0, width, height);
       ctx.fillStyle = '#C9B17C';
 
       for (let i = droplets.length - 1; i >= 0; i--) {
@@ -145,11 +148,43 @@ export const WorkDripping: React.FC = () => {
       animId = requestAnimationFrame(render);
     };
 
-    animId = requestAnimationFrame(render);
+    const syncLoop = () => {
+      const shouldRun = isVisible && isTabVisible;
+      if (shouldRun && !animId) {
+        animId = requestAnimationFrame(render);
+        if (!spawnTimer) spawnTimer = window.setInterval(spawnDroplet, 280);
+      } else if (!shouldRun) {
+        if (animId) {
+          cancelAnimationFrame(animId);
+          animId = 0;
+        }
+        if (spawnTimer) {
+          window.clearInterval(spawnTimer);
+          spawnTimer = 0;
+        }
+      }
+    };
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        isVisible = Boolean(entry?.isIntersecting);
+        syncLoop();
+      },
+      { threshold: 0.01 }
+    );
+    observer.observe(container);
+
+    const onVisibility = () => {
+      isTabVisible = !document.hidden;
+      syncLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
-      clearInterval(spawnTimer);
-      cancelAnimationFrame(animId);
+      if (spawnTimer) window.clearInterval(spawnTimer);
+      if (animId) cancelAnimationFrame(animId);
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('resize', handleResize);
     };
   }, []);
@@ -159,7 +194,6 @@ export const WorkDripping: React.FC = () => {
       ref={containerRef}
       className="relative w-full h-[55vh] sm:h-[65vh] flex flex-col items-center justify-center select-none overflow-hidden"
     >
-      {/* SVG Gooey Filter Definition (Scene 8 Spec) */}
       <svg className="absolute w-0 h-0 pointer-events-none" aria-hidden="true">
         <defs>
           <filter id="dripping-goo">
@@ -175,7 +209,6 @@ export const WorkDripping: React.FC = () => {
         </defs>
       </svg>
 
-      {/* Giant Gold WORK Text with dripping filter */}
       <div
         style={{ filter: 'url(#dripping-goo)' }}
         className="relative z-10 font-display text-[25vw] md:text-[23vw] leading-none text-[#C9B17C] font-extrabold tracking-tight text-center select-none"
@@ -183,7 +216,6 @@ export const WorkDripping: React.FC = () => {
         WORK
       </div>
 
-      {/* Physics Drops Canvas Layer */}
       <canvas
         ref={canvasRef}
         style={{ filter: 'url(#dripping-goo)' }}
