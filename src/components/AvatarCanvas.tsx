@@ -36,6 +36,9 @@ export const AvatarCanvas: React.FC = () => {
 
   const targetFrameRef = useRef<number>(60);
   const currentFrameRef = useRef<number>(60);
+  const lastDrawnFrameRef = useRef<number>(-1);
+  const lastBroadcastFrameRef = useRef<number>(-1);
+  const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
   const isIdleRef = useRef<boolean>(true);
   const lastInteractionTimeRef = useRef<number>(Date.now());
   const isVisibleRef = useRef<boolean>(true);
@@ -46,7 +49,10 @@ export const AvatarCanvas: React.FC = () => {
   const drawFrame = useCallback((frameIndex: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d', { alpha: false });
+    if (!ctxRef.current) {
+      ctxRef.current = canvas.getContext('2d', { alpha: false });
+    }
+    const ctx = ctxRef.current;
     if (!ctx) return;
 
     const total = manifestRef.current.totalFrames;
@@ -88,6 +94,12 @@ export const AvatarCanvas: React.FC = () => {
     const offsetY = cH - renderH;
 
     ctx.drawImage(frame, offsetX, offsetY, renderW, renderH);
+    lastDrawnFrameRef.current = frameIndex;
+
+    if (idx !== lastBroadcastFrameRef.current) {
+      lastBroadcastFrameRef.current = idx;
+      window.dispatchEvent(new CustomEvent('avatar:frame', { detail: { frame: idx } }));
+    }
   }, []);
 
   // 1. Instant poster frame load (neutral center frame_060.webp)
@@ -331,9 +343,10 @@ export const AvatarCanvas: React.FC = () => {
         // Lerp factor 0.12 gives responsive, buttery smooth motion with 144 frames
         const lerpFactor = 0.12;
         const diff = targetFrameRef.current - currentFrameRef.current;
-        currentFrameRef.current += diff * lerpFactor;
-
-        drawFrame(currentFrameRef.current);
+        if (Math.abs(diff) >= 0.03 || Math.abs(currentFrameRef.current - lastDrawnFrameRef.current) >= 0.03) {
+          currentFrameRef.current += diff * lerpFactor;
+          drawFrame(currentFrameRef.current);
+        }
       }
 
       animId = requestAnimationFrame(render);

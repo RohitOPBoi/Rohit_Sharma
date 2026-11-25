@@ -1,92 +1,120 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
+import gsap from 'gsap';
 import { AvatarCanvas } from '../components/AvatarCanvas';
-import { ElasticMesh } from '../components/ElasticMesh';
-import { ArrowUpRight, ArrowDown } from '@phosphor-icons/react';
+import { useSmoothScroll } from '../context/SmoothScrollContext';
+import { ArrowDown } from '@phosphor-icons/react';
 
 export const HeroSection: React.FC = () => {
+  const { scrollTo } = useSmoothScroll();
+  const titleRef = useRef<HTMLHeadingElement | null>(null);
+  const foilRef = useRef<HTMLSpanElement | null>(null);
+
+  useEffect(() => {
+    const title = titleRef.current;
+    if (!title) return;
+
+    const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const ctx = gsap.context(() => {
+      if (!prefersReduced) {
+        const lines = title.querySelectorAll('.hero-line-inner');
+        gsap.fromTo(
+          lines,
+          { yPercent: 105, opacity: 0 },
+          {
+            yPercent: 0,
+            opacity: 1,
+            duration: 0.85,
+            stagger: 0.1,
+            ease: 'expo.out',
+            clearProps: 'transform,opacity',
+          }
+        );
+      }
+    }, titleRef);
+
+    const onAvatarFrame = (event: Event) => {
+      const detail = (event as CustomEvent<{ frame: number }>).detail;
+      if (!detail || !foilRef.current || prefersReduced) return;
+      const pct = Math.min(100, Math.max(0, (detail.frame / 143) * 100));
+      foilRef.current.style.backgroundPosition = `${pct}% 50%`;
+    };
+
+    window.addEventListener('avatar:frame', onAvatarFrame);
+    return () => {
+      ctx.revert();
+      window.removeEventListener('avatar:frame', onAvatarFrame);
+    };
+  }, []);
+
   return (
     <section
       id="hero"
       className="relative w-full h-[100dvh] min-h-[640px] flex flex-col justify-between overflow-hidden select-none"
     >
-      {/* 1. PROTECTED Cinematic 3D Avatar Video Canvas (144-frame horizontal cursor-controlled scrubbing) */}
+      {/* 1. 3D Avatar Video Canvas (144-frame horizontal cursor scrubbing) */}
       <AvatarCanvas />
 
-      {/* 2. Top-Left Headline Container: Status Pill + Interactive <ElasticMesh /> + Action Pills */}
-      <div className="relative z-20 pt-24 sm:pt-28 md:pt-36 lg:pt-40 px-6 sm:px-10 md:px-16 pointer-events-none max-w-2xl">
-        {/* Eyebrow Status Pill */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0A0A0A]/60 backdrop-blur-md border border-white/10 text-[11px] font-mono tracking-wider text-[#DFD2AC] shadow-sm mb-3 sm:mb-4 pointer-events-auto">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-          <span>ROHIT SHARMA • GENERATIVE AI &amp; MULTIMODAL SYSTEMS</span>
-        </div>
+      {/* 2. Bare Tagline Only — No Container Box */}
+      <div className="relative z-20 pt-24 sm:pt-28 lg:pt-36 px-6 sm:px-10 md:px-14 lg:px-16 pointer-events-none">
+        <h1
+          ref={titleRef}
+          aria-label="AI & ML Engineer"
+          className="uppercase drop-shadow-[0_6px_28px_rgba(0,0,0,0.65)]"
+        >
+          <span className="block overflow-hidden">
+            <span className="hero-line-inner flex items-baseline gap-3 font-display text-[clamp(3rem,5.8vw,5.25rem)] leading-[0.88] tracking-tight text-[#F1E8E0]">
+              <span>AI</span>
+              <span className="text-[#C9B17C]">&amp;</span>
+              <span>ML</span>
+            </span>
+          </span>
 
-        {/* Interactive ElasticMesh 3D balloon typography */}
-        <div className="w-full max-w-lg md:max-w-xl h-24 sm:h-28 md:h-32 pointer-events-auto cursor-grab active:cursor-grabbing">
-          <ElasticMesh
-            text="AI & ML ENGINEER"
-            fontFamily="Outfit, sans-serif"
-            fontWeight={900}
-            color="#C9B17C"
-            material="balloon"
-            inflate={0.88}
-            stiffness={0.45}
-            wobble={0.65}
-            theme="dark"
-            grabRadius={80}
-            stretch={0.4}
-            press={0.45}
-            shadow={0.55}
-            intro={true}
-          />
-        </div>
+          <span className="block overflow-hidden mt-1">
+            <span className="hero-line-inner relative inline-block font-display text-[clamp(3.25rem,6.2vw,5.5rem)] leading-[0.88] tracking-tight">
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 select-none pointer-events-none"
+                style={{
+                  transform: 'translate3d(3px, 3px, 0)',
+                  WebkitTextStroke: '1.25px rgba(201, 177, 124, 0.45)',
+                  color: 'transparent',
+                }}
+              >
+                ENGINEER
+              </span>
 
-        {/* Minimal Action Pills */}
-        <div className="mt-5 sm:mt-6 flex items-center gap-3.5 pointer-events-auto">
-          <a
-            href="#work"
-            data-cursor="pointer"
-            className="px-6 py-2.5 rounded-full text-xs sm:text-sm font-sans font-semibold tracking-wide bg-[#F2F0EC] text-[#0A0A0A] hover:bg-[#C9B17C] hover:text-[#0A0A0A] transition-all duration-300 shadow-xl shadow-black/25 flex items-center gap-2 group cursor-pointer"
-          >
-            <span>Explore Work</span>
-            <ArrowUpRight
-              size={14}
-              weight="bold"
-              className="transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-            />
-          </a>
-
-          <a
-            href="#contact"
-            data-cursor="pointer"
-            className="px-6 py-2.5 rounded-full text-xs sm:text-sm font-sans font-medium tracking-wide bg-[#0A0A0A]/60 backdrop-blur-md border border-white/15 text-[#F1E8E0] hover:bg-white/10 hover:border-white/30 transition-all duration-300 shadow-lg cursor-pointer"
-          >
-            Get in Touch
-          </a>
-        </div>
+              <span
+                ref={foilRef}
+                className="relative block bg-clip-text text-transparent"
+                style={{
+                  backgroundImage:
+                    'linear-gradient(115deg, #9F8752 0%, #C9B17C 28%, #F7EED7 50%, #DFD2AC 68%, #B39A64 100%)',
+                  backgroundSize: '200% 100%',
+                  backgroundPosition: '42% 50%',
+                }}
+              >
+                ENGINEER
+              </span>
+            </span>
+          </span>
+        </h1>
       </div>
 
-      {/* 3. Bottom Bar: Status on Left, Rotating Circular Text Badge on Right (Scene 4 Spec) */}
-      <div className="relative z-20 pb-8 sm:pb-10 md:pb-12 px-6 sm:px-10 md:px-16 flex items-end justify-between pointer-events-none">
-        {/* Bottom Left Status */}
-        <div className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#0A0A0A]/60 backdrop-blur-md border border-white/10 text-[11px] font-mono text-[#9A9A9A] shadow-sm">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          <span>NEW DELHI / GURUGRAM • 2026</span>
-        </div>
-
-        {/* Bottom Center: Scroll to explore */}
+      {/* 3. Bottom Bar: Single Rotating Scroll Badge */}
+      <div className="relative z-20 pb-8 sm:pb-10 md:pb-12 px-6 sm:px-10 md:px-16 flex items-end justify-end pointer-events-none">
         <a
           href="#about"
+          onClick={(e) => {
+            e.preventDefault();
+            scrollTo('#about');
+          }}
           data-cursor="pointer"
-          className="pointer-events-auto hidden sm:flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#0A0A0A]/60 backdrop-blur-md border border-white/10 text-xs font-mono tracking-widest text-[#9A9A9A] hover:text-[#DFD2AC] hover:border-white/30 transition-all uppercase shadow-sm"
+          aria-label="Scroll to About"
+          className="pointer-events-auto relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:scale-110 active:scale-95"
         >
-          <span>Scroll to explore</span>
-          <span className="animate-bounce">↓</span>
-        </a>
-
-        {/* Bottom Right: Rotating Circular Text Badge (Scene 4 Specification) */}
-        <div className="pointer-events-auto relative w-20 h-20 sm:w-24 sm:h-24 flex items-center justify-center">
           <svg
-            className="w-full h-full animate-spin-slow origin-center"
+            className="w-full h-full animate-spin-nonlinear origin-center"
             viewBox="0 0 100 100"
           >
             <path
@@ -96,14 +124,14 @@ export const HeroSection: React.FC = () => {
             />
             <text className="text-[9px] font-mono tracking-[0.2em] uppercase fill-[#C9B17C]">
               <textPath href="#circlePath" startOffset="0%">
-                SCROLL TO EXPLORE • DISCOVER RESEARCH •
+                SCROLL TO EXPLORE • DISCOVER WORK •
               </textPath>
             </text>
           </svg>
           <div className="absolute inset-0 m-auto w-8 h-8 rounded-full bg-[#0A0A0A]/80 border border-[#C9B17C]/40 flex items-center justify-center text-[#DFD2AC]">
             <ArrowDown size={14} weight="bold" />
           </div>
-        </div>
+        </a>
       </div>
     </section>
   );
