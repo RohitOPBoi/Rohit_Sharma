@@ -1,13 +1,11 @@
 export interface Publication {
   id: string;
   title: string;
+  authors: string;
   conference: string;
   year: string;
-  authors: string[];
   metrics: string;
   abstract: string;
-  paperUrl: string;
-  codeUrl: string;
 }
 
 export interface Achievement {
@@ -21,38 +19,39 @@ export interface Achievement {
 export const publicationsData: Publication[] = [
   {
     id: "oct-ddpm-2026",
-    title: "Retinal Optical Coherence Tomography Synthesis via Denoising Diffusion Probabilistic Models: Comparative Evaluation Against GAN Baselines",
-    conference: "ICSTESD-2026 (International Conference on Science, Technology, Engineering & Sustainable Development)",
+    title: "Diffusion Models for Medical Image Synthesis",
+    authors: "R. Sharma and M. Jaiswal",
+    conference: "ICSTESD 2026",
     year: "2026",
-    authors: ["Rohit Sharma", "[CO-AUTHORS PLACEHOLDER]"],
-    metrics: "FID: 13.20 | SSIM: 0.86 | PSNR: 28.4 dB",
+    metrics: "FID: 13.20 | SSIM: 0.86",
     abstract:
-      "Investigated time-conditioned U-Net DDPMs for high-fidelity OCT retinal image generation across 4 pathological states. Demonstrated superior structural preservation of retinal pigment epithelium (RPE) layers compared to DCGAN, CycleGAN, and StyleGAN2.",
-    paperUrl: "https://[PLACEHOLDER]-paper-icstesd2026.pdf",
-    codeUrl: "https://github.com/[PLACEHOLDER]/oct-diffusion-icstesd",
+      "Evaluated time-conditioned U-Net DDPMs with 100-step DDIM sampling on a 16,000-image Kermany OCT dataset against DCGAN, CycleGAN, and StyleGAN2 baselines across 4 retinal pathology classes.",
   },
 ];
 
 export const achievementsData: Achievement[] = [
   {
+    title: "3rd Place Winner",
+    issuer: "Qualcomm Delhi National Hackathon (Quorum)",
+    year: "2025",
+    badge: "3RD NATIONAL",
+    description:
+      "Built a parallel Best-of-N multimodal AI orchestration system targeting on-device Snapdragon NPU inference.",
+  },
+  {
     title: "2nd Place Winner",
-    issuer: "HACK GEEK ROOM Hackathon 2025",
+    issuer: "HACK GEEK ROOM Hackathon (Deep Research Agent)",
     year: "2025",
-    badge: "🥈 HACKATHON WINNER",
-    description: "Built and deployed a Hierarchical Multi-Agent Research System with dynamic task graph decomposition and grounded RAG verification.",
+    badge: "2ND PLACE",
+    description:
+      "Engineered a hierarchical multi-agent deep research system with grounded verification.",
   },
   {
-    title: "Top 5,000 / 50,000+ Finalist",
-    issuer: "EY Hackathon 6.0 — Global FinTech Challenge",
+    title: "Top 10% Global Finalist (5,000 / 50,000+)",
+    issuer: "EY Hackathon 6.0 Global FinTech Challenge",
     year: "2025",
-    badge: "GLOBAL TOP 10%",
-    description: "Advanced into the top tier of 50,000+ participants globally for innovative financial risk intelligence architecture.",
-  },
-  {
-    title: "Machine Learning Specialization",
-    issuer: "Coursera / Stanford University (Andrew Ng)",
-    year: "2024",
-    badge: "STANFORD DEEPLEARNING.AI",
-    description: "Rigorous foundation in supervised learning, neural network optimization, unsupervised learning, and recommender systems.",
+    badge: "TOP 10%",
+    description:
+      "Ranked in the top 5,000 of 50,000+ participants globally in financial intelligence system design.",
   },
 ];
