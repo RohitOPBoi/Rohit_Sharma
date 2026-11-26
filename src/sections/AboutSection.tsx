@@ -1,90 +1,86 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Code, Terminal, Sparkle } from '@phosphor-icons/react';
-import { ElasticString } from '../components/ElasticString';
+import { AboutAvatarCanvas } from '../components/AboutAvatarCanvas';
 import { aboutData } from '../data/about';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export const AboutSection: React.FC = () => {
   const sectionRef = useRef<HTMLElement | null>(null);
-  const sheetRef = useRef<HTMLDivElement | null>(null);
-  const headlineWordsRef = useRef<(HTMLSpanElement | null)[]>([]);
-  const contentStaggerRef = useRef<HTMLDivElement | null>(null);
+  const avatarWrapRef = useRef<HTMLDivElement | null>(null);
+  const bloomAuraRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
 
   useEffect(() => {
     const section = sectionRef.current;
-    const sheet = sheetRef.current;
-    if (!section || !sheet) return;
+    if (!section) return;
 
-    const prefersReducedMotion = window.matchMedia(
-      '(prefers-reduced-motion: reduce)'
-    ).matches;
-
-    if (prefersReducedMotion) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setIsPlaying(true);
+      return;
+    }
 
     const ctx = gsap.context(() => {
-      // 1. Inset Sheet Rise & Expand (Scene 6 Spec: Starts inset 3% with rounded corners and shadow, expands to full-bleed)
-      gsap.fromTo(
-        sheet,
-        {
-          width: '94%',
-          borderRadius: '24px 24px 0 0',
-          boxShadow: '0 -20px 50px rgba(0, 0, 0, 0.85)',
-        },
-        {
-          width: '100%',
-          borderRadius: '0px 0px 0 0',
-          boxShadow: '0 0px 0px rgba(0, 0, 0, 0)',
-          ease: 'power2.out',
-          scrollTrigger: {
-            trigger: section,
-            start: 'top 95%',
-            end: 'top 30%',
-            scrub: true,
-          },
-        }
-      );
-
-      // 2. Headline Word-by-Word Brighten Reveal (Scroll-scrubbed from dim #3A3A3A to full color)
-      headlineWordsRef.current.forEach((wordEl) => {
-        if (!wordEl) return;
-        const isGold = wordEl.getAttribute('data-gold') === 'true';
-        const targetColor = isGold ? '#C9B17C' : '#F1E8E0';
-
+      // Bottom-origin blooming entrance + trigger walking-to-greeting sprite sequence
+      if (avatarWrapRef.current) {
         gsap.fromTo(
-          wordEl,
-          { color: '#3A3A3A', opacity: 0.35 },
-          {
-            color: targetColor,
-            opacity: 1,
-            ease: 'power1.out',
-            scrollTrigger: {
-              trigger: wordEl,
-              start: 'top 85%',
-              end: 'top 55%',
-              scrub: true,
-            },
-          }
-        );
-      });
-
-      // 3. Staggered fade up of editorial paragraphs and 3x2 stats grid
-      if (contentStaggerRef.current) {
-        gsap.fromTo(
-          contentStaggerRef.current.children,
-          { opacity: 0, y: 20 },
+          avatarWrapRef.current,
+          { opacity: 0, y: 84, scale: 0.72, transformOrigin: '50% 100%' },
           {
             opacity: 1,
             y: 0,
-            duration: 0.8,
-            stagger: 0.12,
-            ease: 'power2.out',
+            scale: 1,
+            duration: 1.0,
+            ease: 'expo.out',
+            clearProps: 'transform,opacity',
             scrollTrigger: {
-              trigger: contentStaggerRef.current,
-              start: 'top 80%',
-              toggleActions: 'play none none reverse',
+              trigger: section,
+              start: 'top 76%',
+              once: true,
+              onEnter: () => setIsPlaying(true),
+            },
+          }
+        );
+      }
+
+      if (bloomAuraRef.current) {
+        gsap.fromTo(
+          bloomAuraRef.current,
+          { opacity: 0, scale: 0.45, y: 40 },
+          {
+            opacity: 0.9,
+            scale: 1,
+            y: 0,
+            duration: 1.2,
+            ease: 'expo.out',
+            clearProps: 'transform',
+            scrollTrigger: {
+              trigger: section,
+              start: 'top 76%',
+              once: true,
+            },
+          }
+        );
+      }
+
+      if (contentRef.current) {
+        const items = contentRef.current.querySelectorAll('.about-item');
+        gsap.fromTo(
+          items,
+          { y: 24, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.7,
+            stagger: 0.08,
+            ease: 'expo.out',
+            clearProps: 'transform,opacity',
+            scrollTrigger: {
+              trigger: section,
+              start: 'top 74%',
+              once: true,
             },
           }
         );
@@ -98,102 +94,61 @@ export const AboutSection: React.FC = () => {
     <section
       id="about"
       ref={sectionRef}
-      className="relative w-full min-h-screen bg-transparent z-20 overflow-hidden flex flex-col items-center select-none"
+      className="relative w-full min-h-[88svh] bg-transparent text-[#F1E8E0] py-24 md:py-36 border-t border-white/10 select-none overflow-hidden flex items-center"
     >
-      {/* Inset Sheet that widens to full-bleed on scroll */}
-      <div
-        ref={sheetRef}
-        className="w-[94%] bg-[#0A0A0A] text-[#F1E8E0] transition-[width,border-radius] duration-300 mx-auto px-6 sm:px-12 md:px-16 lg:px-24 pt-20 pb-28 md:pt-28 md:pb-36 border-t border-white/10"
-      >
-        {/* Section Eyebrow + Interactive Elastic String */}
-        <div className="w-full max-w-6xl mx-auto mb-12 sm:mb-16">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] sm:text-xs font-mono tracking-[0.25em] text-[#C9B17C] uppercase font-semibold">
-              {aboutData.eyebrow}
-            </span>
-            <span className="text-[10px] font-mono tracking-widest text-[#9A9A9A] uppercase hidden sm:inline-block">
-              FOUNDATIONS &amp; RESEARCH
-            </span>
-          </div>
-
-          {/* Scene 6 Elastic Gold String with pointer-following harmonic spring */}
-          <div className="w-full mt-4">
-            <ElasticString className="w-full" />
+      <div className="max-w-7xl mx-auto w-full px-6 sm:px-12 lg:px-20 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+        {/* Left: Still 2D Retro Pixel Avatar Blooming Upward from Bottom */}
+        <div className="lg:col-span-5 w-full flex justify-center relative overflow-hidden pt-6">
+          <div
+            ref={bloomAuraRef}
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-[340px] h-[340px] rounded-full"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 62%, rgba(201, 177, 124, 0.2), rgba(201, 177, 124, 0.05) 45%, transparent 72%)',
+            }}
+          />
+          <div ref={avatarWrapRef} className="relative z-10 w-full">
+            <AboutAvatarCanvas isPlaying={isPlaying} />
           </div>
         </div>
 
-        {/* Main Content Layout: Far Left Icon Dock + Wide Content Area */}
-        <div className="w-full max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-          {/* Far Left Thin Icon Dock (Code, Terminal, Sparkle) at 40% opacity until hovered (Scene 6 Spec) */}
-          <div className="hidden lg:flex lg:col-span-1 flex-col items-center gap-6 pt-3">
-            <div className="flex flex-col items-center gap-5 p-2 rounded-full bg-[#111111]/80 border border-white/10 text-[#C9B17C] shadow-lg">
-              <div
-                title="Engineering Systems"
-                className="p-2.5 rounded-full opacity-40 hover:opacity-100 hover:bg-white/5 transition-all duration-300 cursor-pointer"
-              >
-                <Code size={18} weight="bold" />
-              </div>
-              <div
-                title="Terminal & CLI Pipelines"
-                className="p-2.5 rounded-full opacity-40 hover:opacity-100 hover:bg-white/5 transition-all duration-300 cursor-pointer"
-              >
-                <Terminal size={18} weight="bold" />
-              </div>
-              <div
-                title="Generative Intelligence"
-                className="p-2.5 rounded-full opacity-40 hover:opacity-100 hover:bg-white/5 transition-all duration-300 cursor-pointer"
-              >
-                <Sparkle size={18} weight="bold" />
-              </div>
-            </div>
-            <div className="w-[1px] h-24 bg-gradient-to-b from-[#C9B17C]/40 to-transparent" />
-          </div>
-
-          {/* Wide Content Area */}
-          <div className="lg:col-span-11 flex flex-col space-y-12">
-            {/* Two-Line Headline with Scroll-Scrubbed Brightness Reveal */}
-            <h2 className="font-sans font-semibold text-3xl sm:text-4xl md:text-5xl lg:text-[3.25rem] leading-[1.12] tracking-tight uppercase">
-              {aboutData.headlineWords.map((word, idx) => (
+        {/* Right: Concise Bio and Experience */}
+        <div ref={contentRef} className="lg:col-span-7 space-y-10">
+          <div className="space-y-5 max-w-2xl">
+            <h2 className="about-item font-display text-4xl sm:text-5xl md:text-[3.5rem] uppercase tracking-tight text-[#F1E8E0] leading-[0.96]">
+              {aboutData.headlineParts.map((part, idx) => (
                 <span
                   key={idx}
-                  ref={(el) => {
-                    headlineWordsRef.current[idx] = el;
-                  }}
-                  data-gold={word.isGold ? 'true' : 'false'}
-                  className="inline-block mr-2.5 sm:mr-3 transition-colors duration-150"
-                  style={{ color: '#3A3A3A', opacity: 0.35 }}
+                  className={part.highlight ? 'text-[#C9B17C]' : undefined}
                 >
-                  {word.text}
+                  {part.text}
                 </span>
               ))}
             </h2>
 
-            {/* Editorial Paragraphs and Stats Stagger Container */}
-            <div ref={contentStaggerRef} className="space-y-14">
-              {/* Two Short Editorial Paragraphs in Two Columns */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12 text-[#9A9A9A] font-sans text-sm sm:text-base leading-relaxed">
-                <p className="border-l border-white/10 pl-5">
-                  {aboutData.paragraphs[0]}
-                </p>
-                <p className="border-l border-white/10 pl-5">
-                  {aboutData.paragraphs[1]}
-                </p>
-              </div>
+            <p className="about-item font-sans text-base sm:text-lg text-[#F1E8E0]/85 leading-relaxed">
+              {aboutData.bio}
+            </p>
+          </div>
 
-              {/* 3x2 Grid of Small Stats: Tiny uppercase gold label over tiny uppercase value */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-y-8 gap-x-6 sm:gap-x-10 pt-8 border-t border-white/10">
-                {aboutData.stats.map((stat, idx) => (
-                  <div key={idx} className="flex flex-col space-y-1.5">
-                    <span className="text-[10px] font-mono tracking-[0.2em] text-[#C9B17C] uppercase font-semibold">
-                      {stat.label}
-                    </span>
-                    <span className="text-xs sm:text-sm font-sans font-bold tracking-wider text-[#F1E8E0] uppercase">
-                      {stat.value}
-                    </span>
-                  </div>
-                ))}
+          <div className="about-item grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-7 pt-8 border-t border-white/10">
+            {aboutData.experiences.map((exp) => (
+              <div
+                key={`${exp.role}-${exp.org}`}
+                className="group space-y-1.5 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:translate-x-1"
+              >
+                <span className="block font-mono text-[10px] tracking-[0.2em] text-[#C9B17C] uppercase">
+                  {exp.org} · {exp.period}
+                </span>
+                <h3 className="font-sans font-semibold text-base sm:text-lg text-[#F1E8E0] group-hover:text-[#DFD2AC] transition-colors duration-200">
+                  {exp.role}
+                </h3>
+                <p className="font-sans text-xs sm:text-sm text-[#9A9A9A] leading-relaxed">
+                  {exp.note}
+                </p>
               </div>
-            </div>
+            ))}
           </div>
         </div>
       </div>

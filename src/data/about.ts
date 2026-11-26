@@ -1,37 +1,47 @@
-export interface StatPair {
-  label: string;
-  value: string;
+export interface AboutExperience {
+  role: string;
+  org: string;
+  period: string;
+  note: string;
 }
 
 export interface AboutData {
-  eyebrow: string;
-  headlineWords: { text: string; isGold?: boolean }[];
-  paragraphs: string[];
-  stats: StatPair[];
+  headlineParts: { text: string; highlight?: boolean }[];
+  bio: string;
+  experiences: AboutExperience[];
 }
 
 export const aboutData: AboutData = {
-  eyebrow: "02 — ABOUT · ROHIT SHARMA",
-  headlineWords: [
-    { text: "ARCHITECTING" },
-    { text: "ROBUST" },
-    { text: "GENERATIVE", isGold: true },
-    { text: "MODELS" },
-    { text: "&" },
-    { text: "AUTONOMOUS", isGold: true },
-    { text: "MULTI-AGENT" },
-    { text: "SYSTEMS", isGold: true },
+  headlineParts: [
+    { text: "CURIOUS BUILDER. " },
+    { text: "PRACTICAL", highlight: true },
+    { text: " AI." },
   ],
-  paragraphs: [
-    "Undergraduate AI & ML engineer (CGPA: 9.4) and Machine Learning Intern at CDAC Noida, researching probabilistic diffusion models for clinical retinal OCT synthesis achieving SSIM 0.88 and FID 14.2 across complex diagnostic conditions.",
-    "National hackathon victor including 3rd Place at Qualcomm Delhi National Hackathon with Quorum multimodal orchestration. Tech Lead at HackerRank Campus Crew and Secretary at AARVAK, dedicated to deterministic deep learning pipelines and production CUDA infrastructure.",
-  ],
-  stats: [
-    { label: "CGPA", value: "9.4 CUMULATIVE" },
-    { label: "RESEARCH", value: "DIFFUSION OCT" },
-    { label: "HACKATHON", value: "QUALCOMM 3RD" },
-    { label: "SYSTEMS", value: "MULTI-AGENT" },
-    { label: "TECH LEAD", value: "CAMPUS CREW" },
-    { label: "STACK", value: "PYTORCH & CUDA" },
+  bio: "I'm Rohit Sharma — an AI & ML student at VIPS-TC (9.4 CGPA) who builds software that reasons, simulates real-world systems, and catches errors early. Calm under pressure, hands-on, and always shipping.",
+  experiences: [
+    {
+      role: "Machine Learning Intern",
+      org: "C-DAC, Noida · 2026",
+      period: "2026",
+      note: "Worked on DocForge to detect forged or tampered document images.",
+    },
+    {
+      role: "Secretary (prev. Treasurer)",
+      org: "AARVAK Technical Society · 2025 – Present",
+      period: "2025 – Present",
+      note: "Led budgets, sponsorships, and execution for campus hackathons.",
+    },
+    {
+      role: "Technical Lead",
+      org: "HackerRank Campus Crew · 2025 – 2026",
+      period: "2025 – 2026",
+      note: "Ran technical workshops and mentored student developers.",
+    },
+    {
+      role: "B.Tech AI & ML",
+      org: "VIPS-TC, New Delhi · 9.4 CGPA",
+      period: "2024 – 2028",
+      note: "Focused on machine learning, autonomous agents, and Python systems.",
+    },
   ],
 };
